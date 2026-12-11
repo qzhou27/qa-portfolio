@@ -42,7 +42,7 @@ def write_environment():
     """写 environment.properties，报告 Overview 的 Environment 面板会显示这些"""
     items = [
         ("被测系统", "零售门店智能终端系统 · 登录模块"),
-        ("被测版本", "Demo v1.0"),
+        ("被测版本", config.SYSTEM_VERSION),
         ("服务地址", config.BASE_URL),
         ("运行环境", "本地 Mock 服务"),
         ("操作系统", platform.platform()),

@@ -4,6 +4,9 @@
 # 被测服务地址。换环境只改这一行
 BASE_URL = "http://127.0.0.1:8000"
 
+# 被测系统版本号（会写进 Allure 报告的 Environment 面板）
+SYSTEM_VERSION = "Demo v1.1"
+
 REQUEST_TIMEOUT = 5
 
 # 测试账号：[手机号, 密码, 昵称, 门店]
