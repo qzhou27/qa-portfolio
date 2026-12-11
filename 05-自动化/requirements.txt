@@ -1,0 +1,7 @@
+# 接口自动化依赖
+# 你本机（D:\anconda）已装好前两个，无需重复安装
+pytest>=7.0
+requests>=2.28
+
+# 第 3 步生成 HTML 报告时再装：
+# allure-pytest>=2.9.45
