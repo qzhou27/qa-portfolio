@@ -58,15 +58,23 @@ python mock_server.py --port 8000
 # 1. 跑测试并收集报告数据
 python -m pytest test_login.py --alluredir=./allure-results --clean-alluredir
 
-# 2. 生成静态报告（产物在 allure-report/，已加入 .gitignore）
-C:\Users\Administrator\tools\allure-2.46.1\dist\bin\allure.bat generate ./allure-results -o ./allure-report --clean
+# 2. 一键生成报告（自动补环境信息、执行者信息，并继承上一轮历史用于趋势图）
+python report.py
 
 # 3. 本地查看（会启动内置服务并自动打开浏览器）
-C:\Users\Administrator\tools\allure-2.46.1\dist\bin\allure.bat open ./allure-report
+python report.py --open
 ```
 
-> 报告必须用 `allure open` 打开，**不能直接双击 index.html**——浏览器会拦截本地文件的
-> 数据请求，页面看起来是空的。这是 Allure 的常见坑。
+`report.py` 做了三件事，对应 Allure 默认不显示的三个面板：
+
+| 面板 | 默认状态 | report.py 的处理 |
+|---|---|---|
+| Environment | "There are no environment variables" | 写入 `environment.properties`（系统、Python 版本、服务地址、被测版本） |
+| Executors | "There is no information about tests executors" | 写入 `executor.json` |
+| Trend | "There is nothing to show" | 把上一轮 `allure-report/history` 拷回 results，第二次生成即出现趋势线 |
+
+> 报告必须用 `allure open`（或 `report.py --open`）打开，**不能直接双击 index.html**——
+> 浏览器会拦截本地文件的数据请求，页面看起来是空的。这是 Allure 的常见坑。
 
 报告里能看到：按 feature/story 分组的用例树、严重程度分布（blocker/critical/normal）、
 每条用例的请求响应附件、失败断言的具体差异。

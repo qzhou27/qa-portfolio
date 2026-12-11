@@ -63,6 +63,8 @@ def _severity_of(case):
 def test_login_by_cases(api, case):
     allure.dynamic.title("%s %s" % (case["case_id"], case["title"]))
     allure.dynamic.severity(_severity_of(case))
+    # 把 pytest 自动记录的一整坨 dict 参数标记为隐藏，报告里只看用例编号，干净
+    allure.dynamic.parameter("case", case["case_id"], mode=allure.parameter_mode.HIDDEN)
     if case.get("bug"):
         allure.dynamic.tag(case["bug"])
 
