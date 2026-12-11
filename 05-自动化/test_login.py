@@ -107,7 +107,8 @@ def test_health(api):
 @allure.tag("BUG-05")
 def test_account_locked_after_five_failures(api):
     """TC-API-018 连续输错 5 次应锁定账号 —— 关联 BUG-05"""
-    phone = "13800000102"
+    # 用 103 这个账号做锁定测试，避免把 102 锁住影响后面的验证码用例
+    phone = "13800000103"
 
     with allure.step("连续 6 次输入错误密码"):
         for i in range(6):
