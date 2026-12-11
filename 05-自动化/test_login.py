@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-登录接口自动化 —— 完整用例集
-=============================
+登录接口自动化 —— 完整用例集（含 Allure 注解）
+==============================================
 结构：
     第 1 部分  数据驱动，17 组参数一条代码跑完（data/login_cases.csv）
     第 2 部分  多步骤场景，必须写独立函数（锁定、验证码复用、验证码过期）
 
 跑法：
     cd 05-自动化
-    python -m pytest test_login.py -v
-    python -m pytest test_login.py -v -k "not expires"    # 跳过 65 秒的那条
+    python -m pytest test_login.py -v                                  # 只看命令行结果
+    python -m pytest test_login.py --alluredir=./allure-results        # 生成报告数据
+    python -m pytest test_login.py -v -k "not expires"                 # 跳过 65 秒慢用例
 
 重要提醒：
     本套用例是按"需求应该是什么样"写的，不是按"系统现在是什么样"写的。
@@ -21,12 +22,12 @@ import csv
 import os
 import time
 
+import allure
 import pytest
 
 import config
 
 DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "login_cases.csv")
-CASE_LABELS = {"right": "验证码正确", "wrong": "验证码错误"}
 
 
 def load_cases():
@@ -41,14 +42,40 @@ def load_cases():
 CASES = load_cases()
 
 
+def _severity_of(case):
+    """按缺陷等级映射用例严重程度，报告里能直观看出哪些是高危点"""
+    bug = case.get("bug") or ""
+    if bug in ("BUG-01", "BUG-05", "BUG-06"):
+        return allure.severity_level.CRITICAL
+    if bug:
+        return allure.severity_level.NORMAL
+    if case["expect_code"] == "0":
+        return allure.severity_level.BLOCKER
+    return allure.severity_level.NORMAL
+
+
 # =============================================================
 # 一、数据驱动：单次请求类用例
 # =============================================================
+@allure.feature("登录模块")
+@allure.story("输入校验与认证")
 @pytest.mark.parametrize("case", CASES, ids=[c["case_id"] for c in CASES])
 def test_login_by_cases(api, case):
+    allure.dynamic.title("%s %s" % (case["case_id"], case["title"]))
+    allure.dynamic.severity(_severity_of(case))
+    if case.get("bug"):
+        allure.dynamic.tag(case["bug"])
+
     override = "XXXX" if case["captcha_mode"] == "wrong" else None
     resp = api.login_with_new_captcha(case["phone"], case["password"], captcha_override=override)
     body = resp.json()
+
+    allure.attach(
+        "请求参数：phone=%r, password=%r, captcha_mode=%s\n响应内容：%s"
+        % (case["phone"], case["password"], case["captcha_mode"], body),
+        name="请求与响应",
+        attachment_type=allure.attachment_type.TEXT,
+    )
 
     expect = int(case["expect_code"])
     bug = case["bug"] or "-"
@@ -62,6 +89,9 @@ def test_login_by_cases(api, case):
 # =============================================================
 # 二、多步骤场景用例
 # =============================================================
+@allure.feature("登录模块")
+@allure.story("服务可用性")
+@allure.severity(allure.severity_level.BLOCKER)
 def test_health(api):
     """TC-API-000 服务健康检查（前置确认，必须绿）"""
     resp = api.health()
@@ -69,15 +99,22 @@ def test_health(api):
     assert resp.json()["code"] == 0
 
 
+@allure.feature("登录模块")
+@allure.story("账号安全策略")
+@allure.severity(allure.severity_level.CRITICAL)
+@allure.tag("BUG-05")
 def test_account_locked_after_five_failures(api):
     """TC-API-018 连续输错 5 次应锁定账号 —— 关联 BUG-05"""
     phone = "13800000102"
 
-    for i in range(6):
-        api.login_with_new_captcha(phone, "Test000%d" % i)
+    with allure.step("连续 6 次输入错误密码"):
+        for i in range(6):
+            api.login_with_new_captcha(phone, "Test000%d" % i)
 
-    resp = api.login_with_new_captcha(phone, "Test1234")
-    body = resp.json()
+    with allure.step("第 7 次使用正确密码登录，应被锁定拦截"):
+        resp = api.login_with_new_captcha(phone, "Test1234")
+        body = resp.json()
+        allure.attach(str(body), name="响应内容", attachment_type=allure.attachment_type.TEXT)
 
     assert body["code"] == config.CODE_LOCKED, (
         "连续失败 6 次后仍可用正确密码登录（BUG-05 无锁定机制）：期望 code=1005，实际 code=%s"
@@ -85,17 +122,23 @@ def test_account_locked_after_five_failures(api):
     )
 
 
+@allure.feature("登录模块")
+@allure.story("账号安全策略")
+@allure.severity(allure.severity_level.CRITICAL)
+@allure.tag("BUG-06")
 def test_captcha_can_not_be_reused(api):
     """TC-API-019 同一验证码不得二次使用 —— 关联 BUG-06"""
     phone = "13800000102"
-    captcha_id, code = api.get_captcha()
 
-    # 第一次：故意输错密码，消耗掉这个验证码
-    first = api.login(phone, "Test0001", code, captcha_id).json()
-    assert first["code"] == config.CODE_BAD_CREDENTIAL, "前置失败：第一次登录未返回 1001，实际 %s" % first
+    with allure.step("获取验证码，并用错误密码消耗一次"):
+        captcha_id, code = api.get_captcha()
+        allure.attach("captchaId=%s, captchaCode=%s" % (captcha_id, code), name="第一次使用的验证码")
+        first = api.login(phone, "Test0001", code, captcha_id).json()
+        assert first["code"] == config.CODE_BAD_CREDENTIAL, "前置失败：第一次登录未返回 1001，实际 %s" % first
 
-    # 第二次：同一个 captchaId + 同一个验证码，应失效
-    second = api.login(phone, "Test1234", code, captcha_id).json()
+    with allure.step("不刷新页面，用同一验证码再次提交"):
+        second = api.login(phone, "Test1234", code, captcha_id).json()
+        allure.attach(str(second), name="第二次响应", attachment_type=allure.attachment_type.TEXT)
 
     assert second["code"] == config.CODE_BAD_CAPTCHA, (
         "同一验证码第二次提交仍可登录（BUG-06 验证码可复用）：期望 code=1002，实际 code=%s（%s）"
@@ -103,13 +146,22 @@ def test_captcha_can_not_be_reused(api):
     )
 
 
+@allure.feature("登录模块")
+@allure.story("账号安全策略")
+@allure.severity(allure.severity_level.NORMAL)
+@allure.tag("BUG-07")
 def test_captcha_expires_after_60_seconds(api):
     """TC-API-020 验证码 60 秒后应过期 —— 关联 BUG-07（本条约 65 秒，慢用例）"""
-    captcha_id, code = api.get_captcha()
+    with allure.step("获取验证码并记录"):
+        captcha_id, code = api.get_captcha()
+        allure.attach("captchaId=%s, captchaCode=%s" % (captcha_id, code), name="验证码")
 
-    time.sleep(65)
+    with allure.step("等待 65 秒，超过 60 秒有效期"):
+        time.sleep(65)
 
-    resp = api.login("13800000101", "Test1234", code, captcha_id).json()
+    with allure.step("使用过期验证码提交登录"):
+        resp = api.login("13800000101", "Test1234", code, captcha_id).json()
+        allure.attach(str(resp), name="响应内容", attachment_type=allure.attachment_type.TEXT)
 
     assert resp["code"] == config.CODE_BAD_CAPTCHA, (
         "验证码等待 65 秒后仍可登录（BUG-07 无有效期）：期望 code=1002，实际 code=%s（%s）"

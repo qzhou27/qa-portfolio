@@ -50,7 +50,26 @@ python mock_server.py --port 8000
 - [x] 第 1 步：Mock 服务 + 3 条冒烟用例跑通
 - [x] 第 2 步：抽 API 层，用例与请求分离（`api/login_api.py`）
 - [x] 第 3 步：18 条用例参数化（`data/login_cases.csv` + 4 条场景用例）
-- [ ] 第 4 步：Allure 报告
+- [x] 第 4 步：Allure 报告
+
+## 生成报告
+
+```bash
+# 1. 跑测试并收集报告数据
+python -m pytest test_login.py --alluredir=./allure-results --clean-alluredir
+
+# 2. 生成静态报告（产物在 allure-report/，已加入 .gitignore）
+C:\Users\Administrator\tools\allure-2.46.1\dist\bin\allure.bat generate ./allure-results -o ./allure-report --clean
+
+# 3. 本地查看（会启动内置服务并自动打开浏览器）
+C:\Users\Administrator\tools\allure-2.46.1\dist\bin\allure.bat open ./allure-report
+```
+
+> 报告必须用 `allure open` 打开，**不能直接双击 index.html**——浏览器会拦截本地文件的
+> 数据请求，页面看起来是空的。这是 Allure 的常见坑。
+
+报告里能看到：按 feature/story 分组的用例树、严重程度分布（blocker/critical/normal）、
+每条用例的请求响应附件、失败断言的具体差异。
 
 ## 当前执行结果
 
