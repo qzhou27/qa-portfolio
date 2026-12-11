@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智店 · 零售门店智能终端系统</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: #eef2f7;
+    color: #1f2d3d;
+    min-height: 100vh;
+  }
+  .page { display: flex; min-height: 100vh; }
+
+  /* ============ 登录页 ============ */
+  #loginView {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #1b3b6f 0%, #1565c0 55%, #2a8bb8 100%);
+    padding: 40px 20px;
+  }
+  .login-card {
+    width: 400px; background: #fff; border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(10, 30, 60, .28);
+    padding: 36px 34px 30px;
+  }
+  .brand { text-align: center; margin-bottom: 26px; }
+  .brand .logo {
+    display: inline-block; width: 46px; height: 46px; line-height: 46px;
+    background: #1565c0; color: #fff; border-radius: 12px;
+    font-size: 20px; font-weight: 700; letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .brand h1 { font-size: 19px; margin: 0 0 6px; color: #1b3b6f; font-weight: 600; }
+  .brand p { font-size: 12px; color: #8a94a6; margin: 0; letter-spacing: .5px; }
+  .login-card h2 { font-size: 16px; margin: 0 0 20px; color: #1f2d3d; font-weight: 600; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: #5a6b82; margin-bottom: 7px; }
+  .field input[type=text], .field input[type=password] {
+    width: 100%; height: 42px; padding: 0 12px;
+    border: 1px solid #d5dde8; border-radius: 8px; font-size: 14px;
+    color: #1f2d3d; outline: none; transition: border-color .15s;
+  }
+  .field input:focus { border-color: #1565c0; }
+  .captcha-row { display: flex; gap: 10px; }
+  .captcha-row input { flex: 1; }
+  .captcha-box {
+    width: 108px; height: 42px; line-height: 42px; text-align: center;
+    background: #f0f4fa; border: 1px solid #d5dde8; border-radius: 8px;
+    font-size: 19px; font-weight: 700; letter-spacing: 4px;
+    color: #1565c0; cursor: pointer; user-select: none;
+    font-family: "Courier New", monospace;
+  }
+  .captcha-box:hover { background: #e6edf8; }
+  .row-between {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: #5a6b82; margin: 4px 0 20px;
+  }
+  .row-between label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .row-between a { color: #1565c0; text-decoration: none; }
+  #loginBtn {
+    width: 100%; height: 44px; border: none; border-radius: 8px;
+    background: #1565c0; color: #fff; font-size: 15px; letter-spacing: 2px;
+    cursor: pointer; transition: background .15s;
+  }
+  #loginBtn:hover { background: #1257a8; }
+  .msg { min-height: 20px; margin: 14px 0 0; font-size: 13px; color: #d93025; text-align: center; }
+  .msg.ok { color: #1e8e3e; }
+
+  /* ============ 后台页 ============ */
+  #homeView { display: none; flex: 1; flex-direction: column; background: #eef2f7; }
+  .topbar {
+    height: 56px; background: #1b3b6f; color: #fff;
+    display: flex; align-items: center; padding: 0 24px; gap: 14px;
+  }
+  .topbar .app { font-size: 15px; font-weight: 600; letter-spacing: .5px; }
+  .topbar .spacer { flex: 1; }
+  .topbar .me { font-size: 13px; color: #c7d5ea; }
+  .topbar .me b { color: #fff; font-weight: 600; }
+  .topbar .logout {
+    font-size: 13px; color: #c7d5ea; text-decoration: none;
+    border: 1px solid #3e5f92; padding: 5px 12px; border-radius: 6px;
+  }
+  .topbar .logout:hover { color: #fff; border-color: #6f8fbe; }
+  .body-area { display: flex; flex: 1; }
+  .sidebar {
+    width: 180px; background: #fff; border-right: 1px solid #e3e9f2; padding: 16px 0;
+  }
+  .sidebar div {
+    padding: 11px 22px; font-size: 14px; color: #4c5c72; cursor: pointer;
+  }
+  .sidebar div.active { background: #eaf1fb; color: #1565c0; border-right: 3px solid #1565c0; font-weight: 600; }
+  .main { flex: 1; padding: 24px; }
+  .main h3 { margin: 0 0 18px; font-size: 17px; color: #1b3b6f; font-weight: 600; }
+  .cards { display: flex; gap: 14px; flex-wrap: wrap; }
+  .card {
+    width: 180px; background: #fff; border-radius: 10px; padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(20, 40, 70, .07);
+  }
+  .card .k { font-size: 12px; color: #8a94a6; margin-bottom: 8px; }
+  .card .v { font-size: 24px; font-weight: 700; color: #1565c0; }
+  .card .v.warn { color: #e8710a; }
+
+  /* ============ 调试面板 ============ */
+  .debug {
+    position: fixed; left: 12px; bottom: 12px; z-index: 99;
+    background: rgba(15, 23, 36, .88); color: #a8ffb0;
+    font-family: "Courier New", monospace; font-size: 12px;
+    padding: 10px 14px; border-radius: 8px; line-height: 1.75;
+    max-width: 380px;
+  }
+  .debug .t { color: #7fd4ff; font-weight: 700; margin-bottom: 4px; }
+  .debug span { color: #fff; }
+  .debug .tip { color: #8f9bad; font-size: 11px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ================= 登录 ================= -->
+  <section id="loginView">
+    <div class="login-card">
+      <div class="brand">
+        <div class="logo">智店</div>
+        <h1>零售门店智能终端系统</h1>
+        <p>门店管理后台 v1.0</p>
+      </div>
+
+      <h2>账号登录</h2>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label>手机号</label>
+          <input id="phone" type="text" placeholder="请输入 11 位手机号" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label>密码</label>
+          <input id="password" type="password" placeholder="请输入密码" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label>图形验证码</label>
+          <div class="captcha-row">
+            <input id="captcha" type="text" placeholder="请输入验证码" autocomplete="off">
+            <div class="captcha-box" id="captchaBox" title="点击换一张"></div>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <label><input type="checkbox" id="remember"> 记住我</label>
+          <a href="#" onclick="return false">忘记密码？</a>
+        </div>
+
+        <button id="loginBtn" type="submit">登 录</button>
+        <p class="msg" id="msg"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= 后台 ================= -->
+  <section id="homeView">
+    <div class="topbar">
+      <span class="app">智店 · 门店管理后台</span>
+      <span class="spacer"></span>
+      <span class="me">当前登录用户：<b id="userName"></b></span>
+      <a class="logout" href="#" onclick="logout(); return false;">退出登录</a>
+    </div>
+
+    <div class="body-area">
+      <div class="sidebar">
+        <div class="active">今日概览</div>
+        <div>商品管理</div>
+        <div>库存盘点</div>
+        <div>订单管理</div>
+        <div>门店设置</div>
+      </div>
+
+      <div class="main">
+        <h3>今日概览</h3>
+        <div class="cards">
+          <div class="card"><div class="k">所属门店</div><div class="v" id="shopName" style="font-size:17px;"></div></div>
+          <div class="card"><div class="k">今日订单</div><div class="v">36</div></div>
+          <div class="card"><div class="k">今日销售额</div><div class="v">¥ 12,480</div></div>
+          <div class="card"><div class="k">库存预警</div><div class="v warn">5</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= 测试环境信息 ================= -->
+<div class="debug" id="debug">
+  <div class="t">测试环境信息</div>
+  <div>请求次数：<span id="dbgCount">0</span></div>
+  <div>当前验证码：<span id="dbgCaptcha">-</span></div>
+  <div>最近请求：<span id="dbgLast">-</span></div>
+  <div>本机号失败次数：<span id="dbgFail">0</span></div>
+  <div class="tip">仅本地模拟，不联网 · 数据不落库</div>
+</div>
+
+<script>
+(function () {
+  var USERS = {
+    '13800000101': { pwd: 'Test1234', name: '张伟', shop: '深圳南山旗舰店' },
+    '13800000102': { pwd: 'Test1234', name: '李娜', shop: '广州天河店' },
+    '13800000103': { pwd: 'Test1234', name: '王强', shop: '深圳福田店' }
+  };
+
+  var phoneEl = document.getElementById('phone');
+  var pwdEl = document.getElementById('password');
+  var codeEl = document.getElementById('captcha');
+  var msgEl = document.getElementById('msg');
+  var formEl = document.getElementById('loginForm');
+  var boxEl = document.getElementById('captchaBox');
+
+  var dbgCount = document.getElementById('dbgCount');
+  var dbgCaptcha = document.getElementById('dbgCaptcha');
+  var dbgLast = document.getElementById('dbgLast');
+  var dbgFail = document.getElementById('dbgFail');
+
+  var captchaCode = '';
+  var requestCount = 0;
+  var failMap = {};
+
+  function randomCode() {
+    var pool = 'ABCDEFGHJKLMNPQRSTUVWXY3456789';
+    var s = '';
+    for (var i = 0; i < 4; i++) {
+      s += pool.charAt(Math.floor(Math.random() * pool.length));
+    }
+    return s;
+  }
+
+  function refreshCaptcha() {
+    captchaCode = randomCode();
+    boxEl.textContent = captchaCode;
+    dbgCaptcha.textContent = captchaCode;
+  }
+  window.refreshCaptcha = refreshCaptcha;
+  boxEl.addEventListener('click', refreshCaptcha);
+
+  function showMsg(text, ok) {
+    msgEl.textContent = text;
+    msgEl.className = ok ? 'msg ok' : 'msg';
+  }
+
+  function lastPhone() {
+    return phoneEl.value;
+  }
+
+  function bumpFail(phone, delta) {
+    failMap[phone] = (failMap[phone] || 0) + delta;
+    dbgFail.textContent = failMap[phone] || 0;
+  }
+
+  formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    var phone = phoneEl.value;
+    var pwd = pwdEl.value;
+    var code = codeEl.value;
+
+    if (!phone && !pwd) {
+      return;
+    }
+
+    requestCount++;
+    dbgCount.textContent = requestCount;
+    dbgLast.textContent = 'phone=' + phone + ' | pwd=' + pwd + ' | captcha=' + code;
+
+    if (code.toUpperCase() !== captchaCode.toUpperCase()) {
+      showMsg('验证码错误，请重新输入');
+      return;
+    }
+
+    showMsg('登录中…', true);
+
+    setTimeout(function () {
+      var user = USERS[phone];
+
+      if (!user || user.pwd !== pwd) {
+        bumpFail(phone, 1);
+        showMsg('手机号或密码错误');
+        return;
+      }
+
+      bumpFail(phone, 0);
+      loginSuccess(user, phone);
+    }, 300);
+  });
+
+  function loginSuccess(user, phone) {
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('homeView').style.display = 'flex';
+    document.getElementById('userName').textContent = user.nickname || '';
+    document.getElementById('shopName').textContent = user.shop;
+    msgEl.textContent = '';
+
+    try {
+      if (document.getElementById('remember').checked) {
+        localStorage.setItem('lastPhone', phone);
+      } else {
+        localStorage.removeItem('lastPhone');
+      }
+    } catch (err) {}
+  }
+
+  window.logout = function () {
+    document.getElementById('homeView').style.display = 'none';
+    document.getElementById('loginView').style.display = 'flex';
+    phoneEl.value = '';
+    pwdEl.value = '';
+    codeEl.value = '';
+    showMsg('');
+    refreshCaptcha();
+  };
+
+  try {
+    var savedPhone = localStorage.getItem('lastPhone');
+    if (savedPhone) {
+      phoneEl.value = savedPhone;
+    }
+  } catch (err) {}
+
+  refreshCaptcha();
+})();
+</script>
+</body>
+</html>
